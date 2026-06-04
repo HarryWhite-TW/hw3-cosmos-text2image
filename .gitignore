@@ -1,0 +1,7 @@
+.env
+.streamlit/secrets.toml
+**pycache**/
+__pycache__/
+*.png
+*.jpg
+*.jpeg
