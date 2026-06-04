@@ -102,7 +102,20 @@ https://hw3-cosmos-text2image-pwhobrcgb9z79ob6zg7h8s.streamlit.app
 
 ## 9. Screenshots
 
-Screenshots can be added in the `screenshots/` folder.
+Available screenshots:
+
+![Desktop app home](screenshots/desktop_app_home.png)
+![Mobile home](screenshots/mobile_home.png)
+![Mobile project links](screenshots/mobile_project_links.png)
+![Mobile generate button](screenshots/mobile_generate_button.png)
+
+Missing screenshot file:
+
+- `screenshots/desktop_demo_result.png`
+
+## Workflow Record
+
+See [docs/WORKFLOW_RECORD.md](docs/WORKFLOW_RECORD.md) for the full AI-assisted development, deployment, and mobile testing process.
 
 ## 10. Notes about model availability
 
