@@ -5,3 +5,7 @@ __pycache__/
 *.png
 *.jpg
 *.jpeg
+!screenshots/
+!screenshots/*.png
+!screenshots/*.jpg
+!screenshots/*.jpeg

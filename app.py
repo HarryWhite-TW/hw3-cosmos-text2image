@@ -8,26 +8,37 @@ from PIL import Image, ImageDraw
 
 MODEL_NAME = "nvidia/Cosmos3-Super-Text2Image"
 API_URL = f"https://api-inference.huggingface.co/models/{MODEL_NAME}"
+GITHUB_REPO_URL = "https://github.com/HarryWhite-TW/hw3-cosmos-text2image"
+STREAMLIT_DEMO_URL = (
+    "https://hw3-cosmos-text2image-pwhobrcgb9z79ob6zg7h8s.streamlit.app"
+)
 
 
 def get_secret_token():
     """Read HF_TOKEN from Streamlit secrets if it exists."""
     try:
-        return st.secrets.get("HF_TOKEN", "")
+        return st.secrets.get("HF_TOKEN", None)
     except Exception:
-        return ""
+        return None
 
 
-def make_full_prompt(prompt, style):
-    if style == "Realistic":
-        return f"{prompt}, realistic photo, detailed, high quality"
-    if style == "Anime":
-        return f"{prompt}, anime style, clean line art, colorful"
-    if style == "Digital Art":
-        return f"{prompt}, digital art, detailed, vibrant"
-    if style == "Cinematic":
-        return f"{prompt}, cinematic lighting, dramatic scene, high detail"
-    return prompt
+def make_full_prompt(prompt, style, aspect_ratio):
+    style_text = {
+        "Realistic": "realistic photo, natural lighting, detailed, high quality",
+        "Anime": "anime style, clean line art, colorful, polished illustration",
+        "Digital Art": "digital art, vibrant colors, detailed concept art",
+        "Cinematic": "cinematic lighting, dramatic composition, high detail",
+        "No extra style": "clear, detailed image",
+    }
+    ratio_text = {
+        "Square 1:1": "square composition",
+        "Portrait 9:16": "vertical portrait composition",
+        "Landscape 16:9": "wide landscape composition",
+    }
+
+    selected_style = style_text.get(style, "clear, detailed image")
+    selected_ratio = ratio_text.get(aspect_ratio, "square composition")
+    return f"{prompt}. {selected_style}. {selected_ratio}."
 
 
 def get_size_from_aspect_ratio(aspect_ratio):
@@ -53,7 +64,7 @@ def create_demo_image(prompt, style, aspect_ratio):
         b = int(80 + y / demo_height * 90)
         draw.line([(0, y), (demo_width, y)], fill=(r, g, b))
 
-    title = "Demo Mode Result"
+    title = "PLACEHOLDER DEMO MODE"
     subtitle = f"Style: {style} | Aspect: {aspect_ratio}"
     wrapped_prompt = textwrap.fill(prompt or "Sample text-to-image prompt", width=36)
 
@@ -82,7 +93,15 @@ def call_hugging_face_api(token, prompt, negative_prompt, seed, aspect_ratio):
         },
     }
 
-    response = requests.post(API_URL, headers=headers, json=payload, timeout=120)
+    try:
+        response = requests.post(API_URL, headers=headers, json=payload, timeout=120)
+    except requests.exceptions.Timeout as error:
+        raise RuntimeError(
+            "The Hugging Face request timed out. The model may still be loading "
+            "or the endpoint may be busy."
+        ) from error
+    except requests.exceptions.RequestException as error:
+        raise RuntimeError(f"Could not connect to Hugging Face: {error}") from error
 
     if response.status_code != 200:
         try:
@@ -136,24 +155,29 @@ st.markdown(
 
     1. Enter a text prompt.
     2. Choose the image settings.
-    3. Enter a Hugging Face API token if the app does not already have one.
-    4. Click **Generate Image**.
+    3. Keep **Demo Mode** on for a placeholder result, or turn it off for real generation.
+    4. For real generation, enter a Hugging Face Token if the app does not already have one.
+    5. Click **Generate Image**.
 
-    If the model is unavailable, turn on **Demo Mode** to show a placeholder result.
+    Real generation requires a Hugging Face Token and depends on model endpoint availability.
     """
 )
 
 st.info(f"Model: `{MODEL_NAME}`")
 
 st.markdown("**Project Links**")
-st.markdown("- GitHub repo link: `TODO: add your GitHub repository URL`")
-st.markdown("- Streamlit demo link: `TODO: add your deployed Streamlit app URL`")
+st.markdown(f"- GitHub repo link: [{GITHUB_REPO_URL}]({GITHUB_REPO_URL})")
+st.markdown(f"- Streamlit demo link: [{STREAMLIT_DEMO_URL}]({STREAMLIT_DEMO_URL})")
 
 secret_token = get_secret_token()
 
 with st.sidebar:
     st.header("Settings")
-    demo_mode = st.checkbox("Demo Mode", value=True)
+    demo_mode = st.checkbox(
+        "Demo Mode",
+        value=True,
+        help="Shows a placeholder result only. Turn this off to call Hugging Face.",
+    )
 
     style = st.selectbox(
         "Image style",
@@ -166,15 +190,25 @@ with st.sidebar:
     seed = st.number_input("Seed", min_value=0, max_value=999999, value=42, step=1)
     number_of_images = st.slider("Number of images", min_value=1, max_value=4, value=1)
 
-    if secret_token:
-        st.success("HF_TOKEN loaded from Streamlit secrets.")
-        hf_token = secret_token
-    else:
-        hf_token = st.text_input(
-            "Enter your Hugging Face API Token",
-            type="password",
-            help="This token is only used for this app session. Do not hardcode it.",
-        )
+if demo_mode:
+    st.warning(
+        "Demo Mode is ON. Results are placeholder images for demonstration only. "
+        "No real Hugging Face image generation will happen."
+    )
+else:
+    st.success(
+        "Demo Mode is OFF. The app will call Hugging Face for real image generation."
+    )
+
+if secret_token:
+    st.success("HF_TOKEN loaded from Streamlit secrets.")
+    hf_token = secret_token
+else:
+    hf_token = st.text_input(
+        "Enter your Hugging Face API Token",
+        type="password",
+        help="Used only for this app session. Do not hardcode tokens in the project.",
+    )
 
 prompt = st.text_area(
     "Text prompt",
@@ -194,21 +228,24 @@ if generate_button:
     if not prompt.strip():
         st.error("Please enter a text prompt before generating an image.")
     elif demo_mode:
-        st.warning("Demo Mode is enabled, so this is a placeholder result.")
+        st.warning(
+            "Demo Mode is enabled. This is a placeholder/demo result, not a real "
+            "AI-generated image from Hugging Face."
+        )
         for image_number in range(number_of_images):
             demo_image = create_demo_image(prompt, style, aspect_ratio)
             st.image(
                 demo_image,
-                caption=f"Demo image {image_number + 1}",
+                caption=f"Placeholder demo image {image_number + 1}",
                 use_container_width=True,
             )
     elif not hf_token:
         st.error(
             "No Hugging Face API token found. Add HF_TOKEN to Streamlit secrets "
-            "or enter your token in the sidebar."
+            "or enter your token in the password field on this page."
         )
     else:
-        full_prompt = make_full_prompt(prompt, style)
+        full_prompt = make_full_prompt(prompt, style, aspect_ratio)
         with st.spinner("Calling Hugging Face Inference API..."):
             for image_number in range(number_of_images):
                 try:

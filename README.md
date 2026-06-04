@@ -27,8 +27,8 @@ nvidia/Cosmos3-Super-Text2Image
 - Streamlit secrets support using `HF_TOKEN`
 - Generate Image button
 - Error handling if the model or API is unavailable
-- Demo Mode for showing a placeholder result without calling the API
-- Placeholder links for GitHub and Streamlit deployment
+- Demo Mode for showing a clearly labeled placeholder result without calling the API
+- Real project links for GitHub and Streamlit deployment
 
 ## 4. How to Run Locally
 
@@ -66,6 +66,9 @@ For local testing, this file is usually:
 
 The `.gitignore` file excludes `.streamlit/secrets.toml` so the token is not uploaded to GitHub.
 
+Real generation requires turning Demo Mode off and providing a Hugging Face Token.
+If Demo Mode is on, the app only shows a placeholder image.
+
 ## 6. Streamlit Deployment
 
 To deploy on Streamlit Community Cloud:
@@ -91,25 +94,33 @@ If you do not add a secret, the app can still open. Users can enter the Hugging 
 
 ## 7. GitHub Repo Link
 
-TODO: Add your GitHub repository link here.
+https://github.com/HarryWhite-TW/hw3-cosmos-text2image
 
 ## 8. Streamlit Demo Link
 
-TODO: Add your Streamlit demo link here.
+https://hw3-cosmos-text2image-pwhobrcgb9z79ob6zg7h8s.streamlit.app
 
 ## 9. Screenshots
 
-TODO: Add screenshots of the app here.
+Screenshots can be added in the `screenshots/` folder.
 
 ## 10. Notes about model availability
 
-The model may be too large or temporarily unavailable through public Hugging Face Inference API endpoints.
+`nvidia/Cosmos3-Super-Text2Image` is a large model. It may be too large or temporarily unavailable through public Hugging Face Inference API endpoints.
 
 Because of this, the app includes:
 
-- Demo Mode
+- Demo Mode as a placeholder fallback only
 - Clear error messages
 - Safe handling for missing API keys
 - Checks for non-image API responses
 
 These features help the app stay usable for a homework demo even if the model cannot generate an image at the time of testing.
+
+To try real generation:
+
+1. Turn Demo Mode off.
+2. Provide a Hugging Face Token through `HF_TOKEN` in Streamlit secrets or the password field in the app.
+3. Click Generate Image.
+
+If the model endpoint is unavailable, the app will show an error instead of crashing.
